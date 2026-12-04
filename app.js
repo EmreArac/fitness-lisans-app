@@ -3,7 +3,7 @@
 // ============================================================
 
 const root = document.getElementById('app');
-const APP_VERSION = '2026-12-04.1';
+const APP_VERSION = '2026-12-04.2';
 
 /** Navigation stack. Each entry: {view, params} */
 let stack = [{ view: 'home', params: {} }];
