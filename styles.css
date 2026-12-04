@@ -326,6 +326,31 @@ button{
   margin-top: 20px;
 }
 
+.narration-bar{
+  display:flex;
+  gap:12px;
+  margin-bottom: 18px;
+}
+.narration-btn{
+  flex:1;
+  border:none;
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 14.5px;
+  font-weight: 800;
+  background: var(--purple);
+  color: #fff;
+  box-shadow: 0 4px 0 rgba(0,0,0,0.25);
+}
+.narration-btn:active{ transform: translateY(2px); box-shadow:none; }
+.narration-btn.secondary{
+  flex: 0 0 auto;
+  background: var(--bg-elevated);
+  color: var(--text-dim);
+  border: 1px solid var(--card-border) !important;
+  box-shadow:none;
+}
+
 .summary-progress{
   display:flex;
   align-items:center;

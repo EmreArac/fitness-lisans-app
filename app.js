@@ -12,6 +12,7 @@ let stack = [{ view: 'home', params: {} }];
 let quizSession = null;
 
 function nav(view, params = {}) {
+  stopNarration();
   stack.push({ view, params });
   render();
   window.scrollTo(0, 0);
@@ -22,11 +23,13 @@ function navReplace(view, params = {}) {
   window.scrollTo(0, 0);
 }
 function back() {
+  stopNarration();
   if (stack.length > 1) stack.pop();
   render();
   window.scrollTo(0, 0);
 }
 function goHome() {
+  stopNarration();
   stack = [{ view: 'home', params: {} }];
   render();
   window.scrollTo(0, 0);
@@ -421,10 +424,12 @@ function renderUnitSummary(params) {
   })() : '<div class="empty-state">Bu ünite için özet bulunamadı.</div>';
 
   const goto = (p) => `navReplace('unitSummary',{courseId:'${course.id}', unitId:'${unit.id}', page:${p}})`;
+  const narrationHtml = renderNarrationBar(course.id, unit.id);
 
   return `
     ${topbar(unit.title)}
     <div class="screen">
+      ${narrationHtml}
       ${total > 1 ? `
         <div class="summary-progress">
           <div class="progress-track"><div class="progress-fill" style="width:${Math.round(((page + 1) / total) * 100)}%"></div></div>
@@ -693,4 +698,125 @@ function showToast(msg) {
 document.addEventListener('selectionchange', handleSelectionChange);
 
 // ============================================================
+// NARRATION ("podcast" style read-aloud) — uses the device's own
+// text-to-speech voice (Web Speech API), no server/API key needed.
+// ============================================================
+let narrationState = null; // { texts, index, courseId, unitId }
+
+function stripForSpeech(str) {
+  return String(str)
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/[\u{1F000}-\u{1FFFF}\u{2190}-\u{2BFF}\u{2600}-\u{27BF}]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function buildNarrationTexts(unit) {
+  const texts = [];
+  (unit.summary || []).forEach((b) => {
+    if (b.heading) texts.push(stripForSpeech(b.heading));
+    const items = b.bullets && b.bullets.length ? b.bullets : (b.paragraphs || []);
+    items.forEach((item) => {
+      const clean = stripForSpeech(item);
+      if (clean) texts.push(clean);
+    });
+  });
+  return texts;
+}
+
+function pickTurkishVoice() {
+  if (!window.speechSynthesis) return null;
+  const voices = window.speechSynthesis.getVoices() || [];
+  return voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('tr')) || null;
+}
+
+function startNarration(courseId, unitId) {
+  if (!window.speechSynthesis) {
+    showToast('Cihazın sesli okumayı desteklemiyor.');
+    return;
+  }
+  stopNarration();
+  const unit = getUnit(courseId, unitId);
+  if (!unit) return;
+  const texts = buildNarrationTexts(unit);
+  if (!texts.length) return;
+  narrationState = { texts, index: 0, courseId, unitId, paused: false };
+  speakNextNarrationChunk();
+  render();
+}
+
+function speakNextNarrationChunk() {
+  if (!narrationState) return;
+  if (narrationState.index >= narrationState.texts.length) {
+    narrationState = null;
+    render();
+    return;
+  }
+  const utter = new SpeechSynthesisUtterance(narrationState.texts[narrationState.index]);
+  utter.lang = 'tr-TR';
+  const voice = pickTurkishVoice();
+  if (voice) utter.voice = voice;
+  utter.rate = 1;
+  utter.onend = () => {
+    if (!narrationState) return;
+    narrationState.index++;
+    speakNextNarrationChunk();
+  };
+  utter.onerror = () => {
+    if (!narrationState) return;
+    narrationState.index++;
+    speakNextNarrationChunk();
+  };
+  window.speechSynthesis.speak(utter);
+}
+
+function pauseNarration() {
+  if (window.speechSynthesis && narrationState) {
+    window.speechSynthesis.pause();
+    narrationState.paused = true;
+    render();
+  }
+}
+
+function resumeNarration() {
+  if (window.speechSynthesis && narrationState) {
+    window.speechSynthesis.resume();
+    narrationState.paused = false;
+    render();
+  }
+}
+
+function stopNarration() {
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  if (narrationState) {
+    narrationState = null;
+    render();
+  }
+}
+
+function renderNarrationBar(courseId, unitId) {
+  const isThisUnit = narrationState && narrationState.courseId === courseId && String(narrationState.unitId) === String(unitId);
+  const speaking = isThisUnit && !narrationState.paused;
+  const paused = isThisUnit && narrationState.paused;
+
+  if (speaking) {
+    return `
+      <div class="narration-bar">
+        <button class="narration-btn" onclick="pauseNarration()">⏸ Duraklat</button>
+        <button class="narration-btn secondary" onclick="stopNarration()">⏹ Durdur</button>
+      </div>`;
+  }
+  if (paused) {
+    return `
+      <div class="narration-bar">
+        <button class="narration-btn" onclick="resumeNarration()">▶️ Devam Et</button>
+        <button class="narration-btn secondary" onclick="stopNarration()">⏹ Durdur</button>
+      </div>`;
+  }
+  return `
+    <div class="narration-bar">
+      <button class="narration-btn" onclick="startNarration('${courseId}','${unitId}')">🎧 Üniteyi Dinle</button>
+    </div>`;
+}
+
 render();
