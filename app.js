@@ -3,7 +3,22 @@
 // ============================================================
 
 const root = document.getElementById('app');
-const APP_VERSION = '2026-12-04.2';
+const APP_VERSION = '2026-12-04.3';
+
+// Which units have a real, pre-recorded audio file (added one by one as they're
+// produced). Key = course id, value = list of unit ids (matching unit.id).
+const AUDIO_UNITS = {
+  saglik1: [1],
+};
+
+function hasAudio(courseId, unitId) {
+  const list = AUDIO_UNITS[courseId] || [];
+  return list.map(String).includes(String(unitId));
+}
+
+function audioPath(courseId, unitId) {
+  return `audio/${courseId}/unit${unitId}.mp3`;
+}
 
 /** Navigation stack. Each entry: {view, params} */
 let stack = [{ view: 'home', params: {} }];
@@ -155,6 +170,9 @@ function render() {
     case 'unitSummary': html = renderUnitSummary(params); break;
     case 'savedNotes': html = renderSavedNotes(params); break;
     case 'wrongAnswers': html = renderWrongAnswers(params); break;
+    case 'audioCourseList': html = renderAudioCourseList(params); break;
+    case 'audioUnitList': html = renderAudioUnitList(params); break;
+    case 'audioPlayer': html = renderAudioPlayer(params); break;
     case 'quiz': html = renderQuiz(params); break;
     case 'results': html = renderResults(params); break;
     default: html = renderHome();
@@ -212,7 +230,62 @@ function renderHome() {
           </div>
         </div>
       </div>
+      <button class="big-action purple" style="width:100%; margin-bottom:18px;" onclick="nav('audioCourseList',{})">
+        <span class="emoji">🎙️</span> Sesli Dinle
+      </button>
       ${cards || '<div class="empty-state">Ders bulunamadı.</div>'}
+    </div>`;
+}
+
+// ---------- SESLİ DİNLE (gerçek, önceden kaydedilmiş ses dosyaları) ----------
+function renderAudioCourseList() {
+  const courses = (window.COURSES || []).filter((c) => c.status === 'active');
+  const rows = courses.map((c) => `
+    <div class="course-card active" onclick="nav('audioUnitList',{courseId:'${c.id}'})">
+      <div class="course-emoji">${c.emoji || '📘'}</div>
+      <div class="course-info">
+        <h3>${esc(c.title)}</h3>
+        <p>${c.units.length} ünite</p>
+      </div>
+      <div class="course-badge">Ders ${c.order}</div>
+    </div>`).join('');
+  return `
+    ${topbar('🎙️ Sesli Dinle')}
+    <div class="screen">${rows || '<div class="empty-state">Ders bulunamadı.</div>'}</div>`;
+}
+
+function renderAudioUnitList(params) {
+  const course = getCourse(params.courseId);
+  if (!course) return renderHome();
+  const rows = course.units.map((u, i) => {
+    const available = hasAudio(course.id, u.id);
+    return `
+    <div class="unit-row" ${available ? `style="cursor:pointer;" onclick="nav('audioPlayer',{courseId:'${course.id}', unitId:'${u.id}'})"` : 'style="opacity:0.45;"'}>
+      <div class="unit-num">${i + 1}</div>
+      <div class="unit-meta">
+        <h4>${esc(u.title)}</h4>
+        <span>${available ? 'Sesli anlatım hazır' : 'Henüz hazır değil'}</span>
+      </div>
+      <div class="unit-actions">${available ? '<button class="chip-btn primary">🎧 Dinle</button>' : '<span class="chip-btn">Yakında</span>'}</div>
+    </div>`;
+  }).join('');
+  return `
+    ${topbar(course.title)}
+    <div class="screen">${rows}</div>`;
+}
+
+function renderAudioPlayer(params) {
+  const course = getCourse(params.courseId);
+  const unit = getUnit(params.courseId, params.unitId);
+  if (!course || !unit || !hasAudio(course.id, unit.id)) return renderHome();
+  return `
+    ${topbar(unit.title)}
+    <div class="screen">
+      <div class="note-meta">${esc(course.title)}</div>
+      <div class="audio-player-card">
+        <div class="audio-player-emoji">🎙️</div>
+        <audio controls style="width:100%;" src="${esc(audioPath(course.id, unit.id))}"></audio>
+      </div>
     </div>`;
 }
 
