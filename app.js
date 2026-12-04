@@ -3,21 +3,24 @@
 // ============================================================
 
 const root = document.getElementById('app');
-const APP_VERSION = '2026-12-04.4';
+const APP_VERSION = '2026-12-04.5';
 
 // Which units have a real, pre-recorded audio file (added one by one as they're
-// produced). Key = course id, value = list of unit ids (matching unit.id).
+// produced). Key = course id, value = { unitId: filename }. Filename keeps its
+// own extension (mp3, m4a, ...) since recordings may arrive in different formats.
 const AUDIO_UNITS = {
-  saglik1: [1],
+  saglik1: { 1: 'unit1.mp3', 2: 'unit2.m4a' },
 };
 
 function hasAudio(courseId, unitId) {
-  const list = AUDIO_UNITS[courseId] || [];
-  return list.map(String).includes(String(unitId));
+  const units = AUDIO_UNITS[courseId];
+  return !!(units && units[String(unitId)]);
 }
 
 function audioPath(courseId, unitId) {
-  return `audio/${courseId}/unit${unitId}.mp3`;
+  const units = AUDIO_UNITS[courseId];
+  const filename = units && units[String(unitId)];
+  return filename ? `audio/${courseId}/${filename}` : '';
 }
 
 /** Navigation stack. Each entry: {view, params} */
