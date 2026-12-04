@@ -3,13 +3,13 @@
 // ============================================================
 
 const root = document.getElementById('app');
-const APP_VERSION = '2026-12-04.5';
+const APP_VERSION = '2026-12-04.6';
 
 // Which units have a real, pre-recorded audio file (added one by one as they're
 // produced). Key = course id, value = { unitId: filename }. Filename keeps its
 // own extension (mp3, m4a, ...) since recordings may arrive in different formats.
 const AUDIO_UNITS = {
-  saglik1: { 1: 'unit1.mp3', 2: 'unit2.m4a' },
+  saglik1: { 1: 'unit1.m4a', 2: 'unit2.m4a' },
 };
 
 function hasAudio(courseId, unitId) {
