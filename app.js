@@ -3,7 +3,7 @@
 // ============================================================
 
 const root = document.getElementById('app');
-const APP_VERSION = '2026-12-04.3';
+const APP_VERSION = '2026-12-04.4';
 
 // Which units have a real, pre-recorded audio file (added one by one as they're
 // produced). Key = course id, value = list of unit ids (matching unit.id).
