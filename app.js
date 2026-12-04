@@ -612,8 +612,7 @@ function ensureSelectionPopup() {
   const el = document.createElement('button');
   el.id = 'selection-save-popup';
   el.className = 'selection-save-popup';
-  el.textContent = '📌 Kaydet';
-  el.style.display = 'none';
+  el.textContent = '📌 Seçili Metni Kaydet';
   el.addEventListener('mousedown', (e) => e.preventDefault());
   el.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
   el.addEventListener('click', saveCurrentSelection);
@@ -623,9 +622,12 @@ function ensureSelectionPopup() {
 }
 
 function hideSelectionPopup() {
-  if (selectionPopupEl) selectionPopupEl.style.display = 'none';
+  if (selectionPopupEl) selectionPopupEl.classList.remove('show');
 }
 
+// Fixed bottom bar (not positioned near the selection itself) so it never
+// overlaps the OS's own native selection/copy menu on phones, which always
+// appears right above the selected text.
 function handleSelectionChange() {
   const sel = window.getSelection();
   const text = sel && sel.rangeCount ? sel.toString().trim() : '';
@@ -640,17 +642,7 @@ function handleSelectionChange() {
     hideSelectionPopup();
     return;
   }
-  const rect = range.getBoundingClientRect();
-  if (!rect || (rect.width === 0 && rect.height === 0)) {
-    hideSelectionPopup();
-    return;
-  }
-  const popup = ensureSelectionPopup();
-  popup.style.display = 'flex';
-  const top = Math.max(8, rect.top - 46) + window.scrollY;
-  const left = rect.left + rect.width / 2 + window.scrollX;
-  popup.style.top = `${top}px`;
-  popup.style.left = `${left}px`;
+  ensureSelectionPopup().classList.add('show');
 }
 
 function saveCurrentSelection() {
