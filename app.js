@@ -138,6 +138,7 @@ function clearWrongAnswers() {
 // ============================================================
 
 function render() {
+  hideSelectionPopup();
   const { view, params } = stack[stack.length - 1];
   let html = '';
   switch (view) {
@@ -606,6 +607,8 @@ function renderResults() {
 let selectionPopupEl = null;
 let toastEl = null;
 let toastTimer = null;
+let pendingSelectionText = '';
+let selectionHideTimer = null;
 
 function ensureSelectionPopup() {
   if (selectionPopupEl) return selectionPopupEl;
@@ -622,32 +625,38 @@ function ensureSelectionPopup() {
 }
 
 function hideSelectionPopup() {
+  pendingSelectionText = '';
+  clearTimeout(selectionHideTimer);
   if (selectionPopupEl) selectionPopupEl.classList.remove('show');
 }
 
-// Fixed bottom bar (not positioned near the selection itself) so it never
-// overlaps the OS's own native selection/copy menu on phones, which always
-// appears right above the selected text.
+// Fixed at the very TOP of the screen (not near the selection itself, and
+// not at the bottom) so it never ends up hidden under a phone's own bottom
+// browser toolbar or the OS's native selection/copy bubble.
+//
+// We also cache the selected text the instant it's valid (pendingSelectionText)
+// instead of re-reading window.getSelection() when the button is tapped: on
+// many phones the live selection can already be cleared by the time the
+// second tap (on our button) lands, which made the button appear to do
+// nothing. Saving always uses the cached text, so it still works even if
+// the live selection is already gone by click time.
 function handleSelectionChange() {
   const sel = window.getSelection();
   const text = sel && sel.rangeCount ? sel.toString().trim() : '';
-  if (!text || text.length < 2) {
-    hideSelectionPopup();
-    return;
-  }
+  if (!text || text.length < 2) return; // don't hide — keep the last good selection tappable
   const range = sel.getRangeAt(0);
   const node = range.commonAncestorContainer;
   const el = node.nodeType === 1 ? node : node.parentElement;
-  if (!el || !el.closest || !el.closest('.summary-selectable')) {
-    hideSelectionPopup();
-    return;
-  }
+  if (!el || !el.closest || !el.closest('.summary-selectable')) return;
+
+  pendingSelectionText = text;
   ensureSelectionPopup().classList.add('show');
+  clearTimeout(selectionHideTimer);
+  selectionHideTimer = setTimeout(hideSelectionPopup, 6000);
 }
 
 function saveCurrentSelection() {
-  const sel = window.getSelection();
-  const text = sel && sel.toString().trim();
+  const text = pendingSelectionText;
   if (!text) return;
   const top = stack[stack.length - 1];
   let courseTitle = '', unitTitle = '';
@@ -661,7 +670,8 @@ function saveCurrentSelection() {
     id: 'note_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
     text, courseTitle, unitTitle, savedAt: Date.now(),
   });
-  sel.removeAllRanges();
+  const sel = window.getSelection();
+  if (sel) sel.removeAllRanges();
   hideSelectionPopup();
   showToast('Kaydedildi 📌');
 }
