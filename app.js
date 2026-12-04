@@ -3,6 +3,7 @@
 // ============================================================
 
 const root = document.getElementById('app');
+const APP_VERSION = '2026-12-04.1';
 
 /** Navigation stack. Each entry: {view, params} */
 let stack = [{ view: 'home', params: {} }];
@@ -189,6 +190,7 @@ function renderHome() {
     <div class="app-title">
       <h1>Temel Akademi</h1>
       <p>1. Kademe Fitness Lisansı sınavına hazırlık · ünite anlatımları ve çıkmış soru testleri</p>
+      <p class="app-version">sürüm ${APP_VERSION}</p>
     </div>
     <div class="screen" style="padding-top:8px;">
       <div class="home-shortcuts">

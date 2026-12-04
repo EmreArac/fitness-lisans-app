@@ -1,4 +1,4 @@
-const CACHE_NAME = "fitness-lisans-v2";
+const CACHE_NAME = "fitness-lisans-v3";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
@@ -28,7 +28,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: "no-store" })
       .then((response) => {
         const copy = response.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
